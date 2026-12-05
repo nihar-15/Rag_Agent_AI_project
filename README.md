@@ -54,3 +54,9 @@ https://developers.openai.com/api/reference/resources/chat
 ## Role types to be used 
 ![alt text](image-3.png)
 role decides who is speaking 
+
+
+
+ps aux | grep llama-server
+
+ollama show qwen3.5:2b
