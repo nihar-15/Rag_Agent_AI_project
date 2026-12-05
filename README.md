@@ -46,3 +46,5 @@ comman config files between models , single storage insteda of multiple copied
 
 
 OpenAPI standard API
+https://developers.openai.com/api/reference/resources/chat
+
