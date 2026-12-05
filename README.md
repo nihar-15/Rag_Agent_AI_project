@@ -48,3 +48,9 @@ comman config files between models , single storage insteda of multiple copied
 OpenAPI standard API
 https://developers.openai.com/api/reference/resources/chat
 
+
+
+
+## Role types to be used 
+![alt text](image-3.png)
+role decides who is speaking 
