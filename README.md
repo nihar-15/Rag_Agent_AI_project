@@ -60,3 +60,10 @@ role decides who is speaking
 ps aux | grep llama-server
 
 ollama show qwen3.5:2b
+
+## LLMs are stateless 
+For LLM every new message is completely a new message without any hint of the last conversation or message. Claude / ChatGPT sends the entire message history with the new message / query. But what about the context window limit ???
+LLMs cannot read unlimited text at once. Every model has max size of text it can look at in one call.
+<img width="1456" height="982" alt="image" src="https://github.com/user-attachments/assets/d4aa283f-5491-443d-8c82-ce717453c8e5" />
+
+
