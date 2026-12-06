@@ -43,7 +43,7 @@ while True:
             temperature=0.7
         )
 
-        print("Niku AI:", response.choices[0].message.content)
+        print("Niku AI :", response.choices[0].message.content)
         print()
 
     except Exception as e:
