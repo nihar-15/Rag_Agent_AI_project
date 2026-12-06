@@ -67,3 +67,13 @@ LLMs cannot read unlimited text at once. Every model has max size of text it can
 <img width="1456" height="982" alt="image" src="https://github.com/user-attachments/assets/d4aa283f-5491-443d-8c82-ce717453c8e5" />
 
 
+
+
+### Several techniques  
+1. Trucation/ Sliding window
+2. summarization
+3. /compact
+4. RAG
+
+   
+
