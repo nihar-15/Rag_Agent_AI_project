@@ -77,3 +77,7 @@ LLMs cannot read unlimited text at once. Every model has max size of text it can
 
    
 
+
+The agent is context aware now. Because we have history and we keep on appending the history 
+![alt text](image-4.png)
+
