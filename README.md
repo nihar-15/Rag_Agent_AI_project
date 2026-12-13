@@ -93,3 +93,8 @@ problems that can occur during tools calling
 A. What if there is a problem in LLM and it indieintely calls tool. 
 B. If some tool is unavailable and gives exception we need to pass proper response to LLM regarding exception. 
 
+
+Current flow
+<img width="542" height="305" alt="image" src="https://github.com/user-attachments/assets/2272b7d4-2cdf-46d9-9bc0-ba48a6399271" />
+
+
