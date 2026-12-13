@@ -83,3 +83,7 @@ The agent is context aware now. Because we have history and we keep on appending
 
 Tool calling working fine 
 ![alt text](image-5.png)
+
+
+There can be 2 types of tool calling like 
+Chained tool calling or parallel tool calling
