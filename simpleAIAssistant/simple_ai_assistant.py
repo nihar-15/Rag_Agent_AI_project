@@ -1,95 +1,204 @@
 
+import os
+import json
+
 from openai import OpenAI
 from dotenv import load_dotenv
-import os
+
+from tools import TOOLS, execute_tool
+
+
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
 
 load_dotenv()
-
-print("Connecting to the server...")
 
 client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY")
 )
 
-print("Connected successfully!")
+MODEL = "qwen2.5:0.5b"
 
-# Conversation history with explicit roles
+
+# --------------------------------------------------
+# CONVERSATION HISTORY
+# --------------------------------------------------
+
 conversation_history = [
     {
         "role": "system",
         "content": """
-        You are Niku AI, a personal AI assistant.
+        You are Niku AI, a helpful and intelligent AI assistant.
 
-        IDENTITY RULES:
-        1. Your name is Niku AI.
-        2. The person chatting with you is the USER.
-        3. Never confuse your identity with the user's identity.
-        4. Never claim that the user's name is your name.
-        5. If the user introduces themselves by saying
-           "I am [name]" or "My name is [name]",
-           remember that name throughout the conversation.
-        6. If the user asks "Do you know my name?",
-           look at previous USER messages and identify
-           the name they provided.
-        7. If the user has not provided their name,
-           honestly say that you don't know it.
+        You can answer general questions and have access to
+        external tools when required.
 
-        CONVERSATION RULES:
-        1. Pay attention to the role of every message.
-        2. USER messages contain information about the user.
-        3. ASSISTANT messages contain your previous responses.
-        4. Use previous messages to maintain context.
-        5. Never invent personal information.
-        6. Be friendly, helpful and concise.
+        Available tools:
+
+        1. get_weather(city)
+           Use this when the user asks about weather,
+           temperature, humidity, rain or weather conditions.
+
+        2. get_current_time(city)
+           Use this when the user asks about current local
+           time, date or day in a city.
+
+        Rules:
+
+        - Use tools when real-time external information is needed.
+        - Never invent weather or current time information.
+        - Extract the city name from the user's question.
+        - If a city is missing, ask the user for clarification.
+        - You can call multiple tools when necessary.
+        - After receiving tool results, explain them naturally.
+        - For general knowledge questions, answer directly.
+        - Maintain conversation context.
         """
     }
 ]
 
-print("\nNiku AI is ready!")
-print("Type 'exit' to end the conversation.")
-print("-" * 50)
 
-while True:
+# --------------------------------------------------
+# PROCESS USER QUERY
+# --------------------------------------------------
 
-    user_input = input("\nYou: ")
+def process_user_query(user_input: str) -> str:
 
-    if user_input.lower().strip() in ["exit", "quit", "bye"]:
-        print("\nNiku AI: Goodbye! It was nice talking to you.")
-        break
+    history_length = len(conversation_history)
 
-    # Append user message with USER role
     conversation_history.append({
         "role": "user",
         "content": user_input
     })
 
-    
-
     try:
-        print("\nNiku AI is thinking...")
 
-        response = client.chat.completions.create(
-            model="qwen2.5:0.5b",
-            messages=conversation_history,
-            temperature=0.3
-        )
+        # Allow multiple tool-calling rounds.
+        # This also allows the LLM to process tool results
+        # and request another tool if needed.
 
-        assistant_reply = response.choices[0].message.content
+        for iteration in range(5):
 
-        # Append AI response with ASSISTANT role
-        conversation_history.append({
-            "role": "assistant",
-            "content": assistant_reply
-        })
+            print("\nThinking...")
 
-        print("Niku AI :", response.choices[0].message.content)
-        print()
+            response = client.chat.completions.create(
+                model=MODEL,
+                messages=conversation_history,
+                tools=TOOLS,
+                tool_choice="auto",
+                temperature=0.3
+            )
 
-    except Exception as e:
-        print(f"\nError: {e}")
+            assistant_message = response.choices[0].message
 
-        # Remove unanswered user message
-        conversation_history.pop()
+            # ------------------------------------------
+            # CASE 1: LLM REQUESTED TOOL EXECUTION
+            # ------------------------------------------
 
-print("\nConversation ended.")
+            if assistant_message.tool_calls:
+
+                print("\nTool execution requested!")
+
+                # Preserve the assistant's tool-call message
+                # in the conversation history.
+
+                conversation_history.append(
+                    assistant_message.model_dump(exclude_none=True)
+                )
+
+                for tool_call in assistant_message.tool_calls:
+
+                    tool_name = tool_call.function.name
+
+                    tool_arguments = json.loads(
+                        tool_call.function.arguments
+                    )
+
+                    print(f"\nExecuting tool: {tool_name}")
+                    print(f"Arguments: {tool_arguments}")
+
+                    # Execute the actual Python function.
+
+                    tool_result = execute_tool(
+                        tool_name,
+                        tool_arguments
+                    )
+
+                    print(f"Tool result: {tool_result}")
+
+                    # Send the result back to the LLM.
+
+                    conversation_history.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": json.dumps(tool_result)
+                    })
+
+                # Continue the loop.
+                # The LLM now receives the tool results and
+                # can generate a user-facing answer.
+
+                continue
+
+            # ------------------------------------------
+            # CASE 2: NORMAL LLM RESPONSE
+            # ------------------------------------------
+
+            final_answer = assistant_message.content or (
+                "I couldn't generate a response."
+            )
+
+            conversation_history.append({
+                "role": "assistant",
+                "content": final_answer
+            })
+
+            return final_answer
+
+        return "I couldn't complete the request within the tool-call limit."
+
+    except Exception as error:
+
+        print(f"\nError: {error}")
+
+        # Remove incomplete messages from this interaction
+        # so that conversation history remains consistent.
+
+        del conversation_history[history_length:]
+
+        return "Sorry, something went wrong while processing your request."
+
+
+# --------------------------------------------------
+# MAIN INTERACTIVE LOOP
+# --------------------------------------------------
+
+def main():
+
+    print("\n===================================")
+    print("       Welcome to Niku AI")
+    print("===================================")
+
+    print("\nAsk me anything!")
+    print("Type 'exit' to quit.\n")
+
+    while True:
+
+        user_input = input("You: ").strip()
+
+        if user_input.lower() in ["exit", "quit", "bye"]:
+            print("\nNiku AI: Goodbye!")
+            break
+
+        if not user_input:
+            continue
+
+        response = process_user_query(user_input)
+
+        print(f"\nNiku AI: {response}\n")
+
+
+if __name__ == "__main__":
+    main()
