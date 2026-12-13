@@ -87,3 +87,9 @@ Tool calling working fine
 
 There can be 2 types of tool calling like 
 Chained tool calling or parallel tool calling
+
+
+problems that can occur during tools calling 
+A. What if there is a problem in LLM and it indieintely calls tool. 
+B. If some tool is unavailable and gives exception we need to pass proper response to LLM regarding exception. 
+
